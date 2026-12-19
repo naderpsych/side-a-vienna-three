@@ -30,7 +30,7 @@ const samples=[
 ['סע לאט','אריק איינשטיין','4EzbthTNzKoMYpegV5Rxky',31,'Tel Aviv singer and actor who helped shape Israeli rock.'],
 ['La vie en rose','Édith Piaf','0pRvtzkB0tAS7KpIf69fRh',15,'Parisian singer and an iconic voice of French chanson.'],
 ['Alors on danse','Stromae, Kanye West','0HNhw1DSxgbCoTi3QIrNfW',40,'Belgian artist known for pairing Francophone storytelling with dance music.'],
-['نسّم علينا الهوى · Saxophone Version','فيروز','5jf9tHH8yzfdGc6DpWwH49',25,'Lebanese singer known for her work with the Rahbani brothers.'],
+['نسّم علينا الهوى · Saxophone Version','فيروز','5jf9tHH8yzfdGc6DpWwH49',25,'From the stage at Baalbek to the first coffee of the day, Fairuz has given generations of Arab listeners a voice for home and longing.'],
 ['تملي معاك','عمرو دياب','6R09Cnlv39lCmT6S2x69fv',3,'Egyptian singer who blends Arabic music with Mediterranean pop.'],
 ['Chan Chan','Buena Vista Social Club','5sbw5zIz9ck2pOEDXUR0QU',14,'Cuban ensemble that brought son cubano to a new international audience.'],
 ['Teardrop','Massive Attack','2OpikLXibxnAEmeT6dK9dA',28,'Bristol collective central to the development of trip hop.'],

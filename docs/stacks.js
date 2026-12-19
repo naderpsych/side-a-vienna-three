@@ -66,11 +66,11 @@ function showRecord(dir){
  b.i=(b.i+dir+n)%n
  let {i}=b,a=albums[i],all=albums.flatMap(r=>r.tracks),artists=[...new Map(albums.map(r=>[r.k,r.artist])).entries()]
  let album=a.tracks[0].album
- $('stack').innerHTML='<div class="line"><button id="stacks" class="action">'+icon('library')+'Stacks</button><button class="action" id="dates">Track list</button><button class="action gold" id="stackPlay">'+icon('play')+'Play shelf · '+all.filter(t=>t.id).length+'</button></div>'+
+ $('stack').innerHTML='<div class="line"><button id="stacks" class="action">'+icon('library')+'Stacks</button><button class="action" id="dates">Track list</button><button class="action gold" id="stackPlay">'+icon('play')+'Play whole shelf · '+all.filter(t=>t.id).length+'</button></div>'+
  sleeveMarkup(albums,i,b.expanded)+
  '<div class="flips"><button id="previous" aria-label="Previous record">‹</button><div><select aria-label="Choose artist" id="artistPick">'+artists.map(([k,name],idx)=>'<option value="'+idx+'" '+(k===a.k?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select><h3 dir="auto">'+esc(a.title)+'</h3><small>Record '+(i+1)+' of '+n+' · '+(album?a.tracks.length+(a.tracks.length===1?' track':' tracks'):'Album unknown')+'</small></div><button aria-label="Next record" id="following">›</button></div>'+
  '<div class="line playLine"><button id="albumPlay" class="action primary">'+icon('play')+(album?'Play album':'Play track')+'</button><button class="action" id="artistPlay">Play artist</button>'+(!demo?'<button class="action" id="editAlbum">Edit albums</button>':'')+'</div>'+
- a.tracks.map((t,j)=>'<button class="row '+(t===b.selected?'now':'')+'"><small>'+String(j+1).padStart(2,'0')+'</small><span dir="auto">'+esc(t.name)+(t.uncertain?' ?':'')+'</span><small>'+esc(t.date||'')+'</small>'+icon('play')+'</button>').join('')+
+ a.tracks.map((t,j)=>'<button class="row '+(t===b.selected?'now':'')+'"><small>'+String(j+1).padStart(2,'0')+'</small><span dir="auto">'+esc(t.name)+(t.uncertain?' ?':'')+'</span><small>'+''+'</small>'+icon('play')+'</button>').join('')+
  (all.some(t=>!t.id)?'<p>Tracks without Spotify IDs can be searched individually and are skipped in queues.</p>':'')
  modal.scrollTop=0
  $('artistPick').onchange=e=>{b.i=albums.findIndex(r=>r.k===artists[e.target.value][0]);showRecord(0)}
@@ -78,8 +78,9 @@ function showRecord(dir){
  $('previous').onclick=()=>showRecord(-1);$('following').onclick=()=>showRecord(1)
  bindSleeves(b)
  $('stacks').onclick=library;$('dates').onclick=()=>list(g)
+ body.querySelector('.playLine').insertBefore($('stackPlay'),$('artistPlay'))
  $('stackPlay').disabled=!all.some(t=>t.id)
- $('stackPlay').onclick=()=>enqueue(all,'Shelf',g)
+ $('stackPlay').onclick=()=>enqueue([...albums.slice(i),...albums.slice(0,i)].flatMap(r=>r.tracks),'Shelf',g)
  $('albumPlay').onclick=()=>enqueue(a.tracks,'Album',g)
  $('artistPlay').onclick=()=>enqueue(albums.filter(r=>r.k===a.k).flatMap(r=>r.tracks),'Artist',g)
  body.querySelectorAll('.row').forEach((el,j)=>el.onclick=()=>enqueue([a.tracks[j]],'Track',g))
@@ -98,12 +99,12 @@ function sleeveMarkup(albums,index,expanded){
   let album=albums[(index+k)%albums.length]
   cards+='<button class="jacket" data-offset="'+k+'" aria-label="'+(k?'Select '+esc(album.title):expanded?'Reduce cover':'Enlarge cover')+'"><i class="art"></i></button>'
  }
- return '<div class="recordStage'+(expanded?' inspecting':'')+'">'+cards+'</div><div class="gestureHint">'+(albums.length>1?'Slide a sleeve aside or tap its edge · ':'')+(expanded?'Tap to reduce':'Tap to enlarge')+'</div>'
+ return '<div class="recordStage'+(expanded?' inspecting':'')+'">'+cards+'</div><div class="gestureHint">'+(albums.length>1?'Slide either way to reveal the next sleeve · Tap an edge to skip ahead · ':'')+(expanded?'Tap to reduce':'Tap to enlarge')+'</div>'
 }
 function bindSleeves(state){
  const stage=body.querySelector('.recordStage')
  const pile=[...stage.querySelectorAll('.jacket')].reverse(),front=pile[0],n=pile.length
- let start=null,skip=0,sign=1
+ let start=null,skip=0
  function rest(k){
   return 'translate3d('+(4.2*(n-1)-k*8.4)+'%,'+(-k*1.4)+'%,'+(-k*8)+'px) rotateY(-9deg) rotateX(3deg) scale('+(1-.012*k)+')'
  }
@@ -119,24 +120,33 @@ function bindSleeves(state){
    else {state.expanded=!state.expanded;showRecord(0)}
   }
  })
- function reveal(dir){
-  if(sign===dir)return
-  sign=dir
-  for(let k=1;k<n;k++)applyPrint(pile[k].firstChild,state.albums[(state.i+dir+k-1+state.albums.length)%state.albums.length].tracks[0])
- }
  function turn(dir,p=0){
   if(n<2||state.busy)return
   state.busy=true
-  reveal(dir)
-  let side=-Math.sign(dir)
+  const side=p?Math.sign(p):1
   function finish(){
    state.busy=false
    if(stage.isConnected&&modal.open)showRecord(dir)
   }
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return finish()
   const timing={duration:440,easing:'cubic-bezier(.23,.65,.33,1)',fill:'forwards'}
-  for(let k=1;k<n;k++)pile[k].animate([{transform:rest(k),filter:pile[k].style.filter},{transform:rest(k-1),filter:'brightness('+(1-(k-1)*.095)+')'}],timing)
-  front.animate([{transform:pose(p),zIndex:11},{transform:pose(side*1.06),zIndex:11,offset:.49},{transform:pose(side*1.08),zIndex:1,offset:.52},{transform:rest(n-1),zIndex:1}],timing).onfinish=finish
+  if(dir<0){
+   const incoming=front.cloneNode(true)
+   incoming.style.zIndex=15
+   stage.append(incoming)
+   applyPrint(incoming.firstChild,state.albums[(state.i+state.albums.length-1)%state.albums.length].tracks[0])
+   pile.forEach((el,k)=>el.animate([{transform:rest(k)},{transform:rest(k+1),opacity:k===n-1?0:1}],timing))
+   incoming.animate([{transform:pose(1.18),opacity:0},{transform:rest(0),opacity:1}],timing).onfinish=finish
+   return
+  }
+  pile.forEach((el,k)=>{
+   if(k>=dir)el.animate([{transform:rest(k),filter:el.style.filter},{transform:rest(k-dir),filter:'brightness('+(1-(k-dir)*.095)+')'}],timing)
+   else{
+    const anim=el.animate([{transform:k?rest(k):pose(p),opacity:1},{transform:pose(side*(1.22+k*.1)),opacity:0}],timing)
+    if(!k)anim.onfinish=finish
+   }
+  })
+ 
  }
  state.turn=turn
  $('previous').onclick=()=>turn(-1);$('following').onclick=()=>turn(1)
@@ -144,17 +154,17 @@ function bindSleeves(state){
  stage.onpointermove=e=>{
   if(start==null||n<2)return
   let dx=e.clientX-start
-  if(Math.abs(dx)<5)return
+  if(Math.abs(dx)<5){front.style.transform=rest(0);return}
   stage.setPointerCapture(e.pointerId);skip=performance.now()+350
-  reveal(dx<0?1:-1)
+
   front.style.transform=pose(Math.max(-1,Math.min(1,dx/front.offsetWidth)))
  }
  stage.onpointercancel=stage.onpointerup=e=>{
   if(start==null)return
   let p=Math.max(-1,Math.min(1,(e.clientX-start)/front.offsetWidth));start=null
   if(state.busy||n<2)return
-  if(e.type==='pointerup'&&Math.abs(p)>.15){skip=performance.now()+450;turn(p<0?1:-1,p)}
-  else {reveal(1);front.animate([{transform:front.style.transform},{transform:rest(0)}],{duration:160});front.style.transform=rest(0)}
+  if(e.type==='pointerup'&&Math.abs(p)>.15){skip=performance.now()+450;turn(1,p)}
+  else {front.animate([{transform:front.style.transform},{transform:rest(0)}],{duration:160});front.style.transform=rest(0)}
  }
 }
 

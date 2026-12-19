@@ -540,23 +540,39 @@ function hotel(T,renderer){
   instance(shelves)
  }
  let dropStart=0
+ const contact=ink(surface(256,256,c=>{
+  c.shadowColor='#100904';c.shadowBlur=17;c.fillStyle='#100904';c.fillRect(24,24,208,208)
+ }),true)
+ const gloss=new T.MeshStandardMaterial({color:0xffecd5,transparent:true,opacity:.085,metalness:.19,roughness:.38,depthWrite:false})
  function history(pieces,drop){
   clear(pile)
   pieces.forEach((t,i)=>{
-   const x=34+Math.sin(i*7),z=-215+Math.cos(i*3),y=110.83+i*.64
-   const edge=box(spine[i%5],x,y,z,32,.61,32,pile)
-   const top=face(cover(t,true),x,y+.32,z,32,32,0,-PI/2,pile)
-   edge.rotation.y=top.rotation.y=.09*Math.sin(i*4+.4)
-   edge.userData.act=top.userData.act=()=>heard.length?showListens():openStack(genre(t),t)
+   const x=37+Math.sin(i*7)*1.7,z=-211+Math.cos(i*3)*1.6,angle=.135*Math.sin(i*4+1)
+   if(!i)face(contact,x+1,110.56,z+1.1,56,56,angle,-PI/2,pile)
+   const jacket=new T.Group()
+   pile.add(jacket);jacket.position.set(x,110.54+i*.96,z);jacket.rotation.y=angle
+   const paper=spine[(i+1)%5]
+   box(paper,0,.1,0,45,.2,45,jacket)
+   box(0x36281f,0,.46,-.25,44.8,.55,44.45,jacket)
+   box(0xe3d1b4,0,.44,22.16,43.7,.19,.54,jacket)
+   box(paper,0,.81,0,45,.25,45,jacket)
+   box(spine[i%5],-22.38,.47,0,.32,.94,45.04,jacket)
+   box(paper,22.39,.47,0,.23,.94,45,jacket)
+   face(cover(t,true,512),0,.95,0,44.8,44.95,0,-PI/2,jacket)
+   if(i===pieces.length-1){
+    face(gloss,0,.97,0,44.8,44.95,0,-PI/2,jacket)
+    box(0xb2a28e,-21.88,.969,0,.09,.035,44.96,jacket)
+   }
+   jacket.children.forEach(o=>o.userData.act=()=>heard.length?showListens():openStack(genre(t),t))
   })
-  dropStart=drop?performance.now():0
+  dropStart=drop&&pieces.length?performance.now():0
  }
  function change(t){release(disc.material);disc.material=t?cover(t,true,512):original;invalidate()}
  const ray=new T.Raycaster()
  function hit(x,y){
   const r=renderer.domElement.getBoundingClientRect()
   ray.setFromCamera({x:(x-r.left)*2/r.width-1,y:1-(y-r.top)*2/r.height},camera)
-  const first=ray.intersectObjects([deck,room,shelves,pile],true).find(k=>!k.object.isSprite&&k.object.material!==shade)
+  const first=ray.intersectObjects([deck,room,shelves,pile],true).find(k=>!k.object.isSprite&&k.object.material!==shade&&k.object.material!==contact)
   if(!first)return
   if(first.object.userData.act)return first.object.userData.act()
   const p=first.point
@@ -572,7 +588,7 @@ function hotel(T,renderer){
   last=t;dirty=false
   if(dropStart){
    const v=Math.max(0,1-(t-dropStart)/330)
-   for(const o of pile.children.slice(-2)){o.position.y+=v*v*13-(o.userData.dy||0);o.userData.dy=v*v*13}
+   for(const o of pile.children.slice(-1)){o.position.y+=v*v*13-(o.userData.dy||0);o.userData.dy=v*v*13}
    if(!v)dropStart=0
   }
   const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return

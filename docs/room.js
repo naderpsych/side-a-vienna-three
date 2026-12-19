@@ -412,7 +412,7 @@ function deskPile(drop=false){
  deskParts.forEach(p=>p.remove());deskParts=[]
  const pile=jackets()
  if(!pile.length)return
- const size=32,scale=10
+ const size=45,scale=10
  let y=110.52
  pile.forEach((t,i)=>{
   let seed=Array.from(t.id||t.name).reduce((v,s)=>(Math.imul(v,31)+s.codePointAt(0))>>>0,71)

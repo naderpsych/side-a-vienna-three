@@ -26,7 +26,7 @@ function list(g,first,review=false){
  $('rows').innerHTML=a.length?'':'No matching tracks'
  let n=0
  function more(){let part=a.slice(n,n+80);n+=part.length;part.forEach(t=>{
- let el=document.createElement('button');el.className='row';el.innerHTML=art(t)+'<span dir="auto"><b>'+esc(t.name)+'</b><small dir="auto">'+esc(t.artist)+'</small></span><small>'+esc(review?genre(t):t.date?.split('-').reverse().join('.')||genre(t))+(t.uncertain?' ?':'')+'</small>'+icon('play');el.onclick=()=>openStack(g||genre(t),t);$('rows').append(el)})
+ let el=document.createElement('button');el.className='row';el.innerHTML=art(t)+'<span dir="auto"><b>'+esc(t.name)+'</b><small dir="auto">'+esc(t.artist)+'</small></span><small>'+esc(genre(t))+(t.uncertain?' ?':'')+'</small>'+icon('play');el.onclick=()=>openStack(g||genre(t),t);$('rows').append(el)})
  if(n<a.length){let b=document.createElement('button');b.className='action';b.textContent='More tracks';b.onclick=()=>{b.remove();more()};$('rows').append(b)}}
  more()}
  $('q').oninput=$('sort').onchange=display;display();if(!g)$('q').focus()
@@ -52,15 +52,27 @@ function mount(t){
  if(api){api.createController($('spot'),{width:'100%',height:80,uri:'spotify:track:'+t.id},c=>{if(current!==t){c.destroy();return}controller=c;c.addListener('ready',()=>{if(current===t)c.play()});c.addListener('playback_update',e=>{if(current===t)progress(e.data,t,c)})})}
  else frame.innerHTML='<iframe title="Spotify" height="80" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/track/'+t.id+'?theme=0"></iframe>'
 }
-function stop(switching=false){pictureDisc(null);current=null;if(!switching)deskPile();controller?.destroy();controller=null;player.innerHTML='';player.hidden=true;document.body.classList.remove('playing');render()}
+function stop(switching=false){if(!switching)player.classList.remove("mini");pictureDisc(null);current=null;if(!switching)deskPile();controller?.destroy();controller=null;player.innerHTML='';player.hidden=true;document.body.classList.remove('playing');render()}
 function startTrack(t){
  modal.close();stop(true);logged=false;current=t;pictureDisc(t);go(1);document.body.classList.add('playing')
  let info=styles.find(s=>s[0]===genre(t)),bio=t.bio||samples.find(s=>s.artist.toLowerCase()===t.artist.toLowerCase())?.bio,by=tracks.filter(x=>x.artist===t.artist),url='https://open.spotify.com/'+(t.id?'track/'+t.id:'search/'+encodeURIComponent(t.artist+' '+t.name))
  let shelf=activeStack||genre(t)
- player.hidden=false;player.innerHTML='<div id="info"><div class="shelfName">Shelf · '+esc(shelf)+(genre(t)!==shelf?' · '+esc(genre(t)):'')+'</div><h3 dir="auto">'+esc(t.name)+' · '+esc(t.artist)+'</h3><p>'+esc(bio||(''+by.length+' tracks in this collection · '+[...new Set(by.map(genre))].join(', ')))+'</p><small>'+esc(t.album?t.album+' · ':'')+esc(genre(t))+(t.uncertain?' (uncertain genre)':'')+(info?' · '+info[1]:'')+'<br>'+(demo?'Demo collection':t.date?'First Shazam · '+t.date.split('-').reverse().join('.'):'Shazam date unknown')+'</small></div><div id="embed"></div><div style="display:grid;gap:8px"><button class="round" aria-label="Close player" id="stop">'+icon('close')+'</button><button class="round" id="again" aria-label="Surprise me">'+icon('bell')+'</button></div>'
+ const fair=who(t)==='fairuz'
+ if(fair)bio=samples[12].bio
+ player.hidden=false
+ player.innerHTML='<div id="info"><div class="shelfName">Shelf · '+esc(shelf)+'</div><h3 dir="auto">'+esc(t.name)+' · '+esc(t.artist)+'</h3></div><div id="embed"></div><div class="transport"><button class="round" id="fold"></button><button class="round" aria-label="Close player" id="stop">'+icon('close')+'</button><button class="round" id="again" aria-label="Surprise me">'+icon('bell')+'</button></div>'
+ const fold=()=>{
+  const mini=player.classList.contains('mini')
+  $('fold').textContent=mini?'+':'−'
+  $('fold').setAttribute('aria-label',mini?'Expand player':'Minimise player')
+  $('fold').setAttribute('aria-expanded',String(!mini))
+  player.scrollTop=0
+ }
+ $('fold').onclick=()=>{player.classList.toggle('mini');fold()};fold()
+ appendNotes(t,info,tracks.filter(x=>who(x)===who(t)),bio)
  let link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.className='meta';link.textContent=t.id?'Open in Spotify':'Find on Spotify';link.style.display='flex';$('info').append(link)
  $('stop').onclick=()=>{queue=[];stop();go(0)};$('again').onclick=ring;queueUI();deskPile(true);if(t.id)mount(t)
- if(!bio){fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.artist)).then(r=>r.json()).then(r=>{if(current===t&&r.type==='standard'&&r.extract&&/musician|singer|composer|band|artist|rapper|duo/.test(r.extract.slice(0,180))){let p=$('info').querySelector('p');p.textContent=r.extract.split('. ')[0].slice(0,195)+' ';let a=document.createElement('a');a.href='https://en.wikipedia.org/wiki/'+encodeURIComponent(t.artist);a.target='_blank';a.textContent='Wikipedia';a.className='meta';p.append(a)}}).catch(()=>{})}
+
 }
 function ring(){let a=tracks.filter(t=>t!==current&&t.id);play(a[Math.floor(Math.random()*a.length)]||tracks[0])}
 $('home').onclick=$('brand').onclick=()=>go(0);$('browse').onclick=library;$('collection').onclick=manage;$('random').onclick=ring;$('deck').onclick=()=>go(1);$('search').onclick=()=>list();$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>alert('Full screen is not available in this browser.'))
